@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#8b5cf6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Life Buffer - Your Personal Shock Absorber</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        :root { --primary: #8b5cf6; --dark: #0f0f1a; --card: #1a1a2e; }
+        body { background: linear-gradient(180deg, #0f0f1a 0%, #1a1a2e 100%); min-height: 100vh; }
+        
+        .gradient-primary { background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 50%, #4f46e5 100%); }
+        .gradient-success { background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); }
+        .gradient-warning { background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); }
+        .gradient-danger { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); }
+        
+        .glass { background: rgba(255,255,255,0.03); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.08); }
+        .glow { box-shadow: 0 0 40px rgba(139,92,246,0.3); }
+        
+        .btn { transition: all 0.2s ease; }
+        .btn:active { transform: scale(0.97); }
+        
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .pulse-soft { animation: pulseSoft 3s infinite; }
+        @keyframes pulseSoft { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+        
+        .shield-pulse { animation: shieldPulse 2s infinite; }
+        @keyframes shieldPulse {
+            0% { box-shadow: 0 0 0 0 rgba(139,92,246,0.4); }
+            70% { box-shadow: 0 0 0 20px rgba(139,92,246,0); }
+            100% { box-shadow: 0 0 0 0 rgba(139,92,246,0); }
+        }
+        
+        .spin { animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #1a1a2e; }
+        ::-webkit-scrollbar-thumb { background: #8b5cf6; border-radius: 2px; }
+        
+        .mood-slider { -webkit-appearance: none; background: linear-gradient(90deg, #ef4444, #eab308, #22c55e); border-radius: 10px; height: 8px; }
+        .mood-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; background: white; border-radius: 50%; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+        
+        .state-normal { background: rgba(34,197,94,0.15); border-color: #22c55e; }
+        .state-low_energy { background: rgba(234,179,8,0.15); border-color: #eab308; }
+        .state-stressed { background: rgba(249,115,22,0.15); border-color: #f97316; }
+        .state-overwhelmed { background: rgba(239,68,68,0.15); border-color: #ef4444; }
+        .state-crisis { background: rgba(220,38,38,0.2); border-color: #dc2626; }
+        .state-recovering { background: rgba(6,182,212,0.15); border-color: #06b6d4; }
+        .state-focused { background: rgba(139,92,246,0.15); border-color: #8b5cf6; }
+        
+        .cat-food { background: rgba(249,115,22,0.2); color: #fb923c; }
+        .cat-shopping { background: rgba(236,72,153,0.2); color: #f472b6; }
+        .cat-transport { background: rgba(59,130,246,0.2); color: #60a5fa; }
+        .cat-bills { background: rgba(239,68,68,0.2); color: #f87171; }
+        .cat-entertainment { background: rgba(168,85,247,0.2); color: #c084fc; }
+        .cat-health { background: rgba(34,197,94,0.2); color: #4ade80; }
+        .cat-groceries { background: rgba(34,197,94,0.2); color: #4ade80; }
+        .cat-transfer { background: rgba(99,102,241,0.2); color: #818cf8; }
+        .cat-other { background: rgba(107,114,128,0.2); color: #9ca3af; }
+        
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 20px); }
+        
+        .typing-tracker { transition: background-color 0.3s; }
+        .typing-fast { background-color: rgba(239,68,68,0.1) !important; }
+        .typing-slow { background-color: rgba(234,179,8,0.1) !important; }
+    </style>
+</head>
+<body class="text-white">
+    <div id="app"></div>
+    
+    <div id="toast" class="fixed bottom-20 left-4 right-4 px-4 py-3 rounded-xl shadow-xl transform translate-y-32 opacity-0 transition-all duration-300 z-50 text-center text-sm font-medium"></div>
+
+    <!-- Install Banner -->
+    <div id="installBanner" class="fixed bottom-0 left-0 right-0 gradient-primary p-4 transform translate-y-full transition-transform duration-500 z-40 safe-bottom hidden">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl">🛡️</span>
+                <div>
+                    <p class="font-bold">Install Life Buffer</p>
+                    <p class="text-xs text-purple-200">Works offline, feels native</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="dismissInstall()" class="px-3 py-2 text-purple-200 text-sm">Later</button>
+                <button onclick="installApp()" class="px-4 py-2 bg-white text-purple-600 rounded-lg font-bold text-sm">Install</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- iOS Install Modal -->
+    <div id="iosModal" class="fixed inset-0 bg-black/80 flex items-end justify-center z-50 hidden">
+        <div class="glass rounded-t-3xl p-6 w-full max-w-lg fade-in safe-bottom">
+            <div class="w-12 h-1 bg-gray-600 rounded-full mx-auto mb-4"></div>
+            <div class="text-center mb-6">
+                <span class="text-5xl">🛡️</span>
+                <h2 class="text-xl font-bold mt-3">Install Life Buffer</h2>
+            </div>
+            <div class="space-y-4 mb-6">
+                <div class="flex items-center gap-4 glass rounded-xl p-4">
+                    <div class="w-10 h-10 bg-blue-500/20 rounded-full flex items-center justify-center">
+                        <i class="fas fa-share-square text-blue-400"></i>
+                    </div>
+                    <p class="text-sm">Tap <strong>Share</strong> button below</p>
+                </div>
+                <div class="flex items-center gap-4 glass rounded-xl p-4">
+                    <div class="w-10 h-10 bg-purple-500/20 rounded-full flex items-center justify-center">
+                        <i class="fas fa-plus-square text-purple-400"></i>
+                    </div>
+                    <p class="text-sm">Tap <strong>"Add to Home Screen"</strong></p>
+                </div>
+            </div>
+            <button onclick="closeModal('iosModal')" class="w-full py-4 gradient-primary text-white rounded-xl font-bold">Got it!</button>
+        </div>
+    </div>
+
+    <script>
+        const API = '';
+        let currentUser = null;
+        let authToken = null;
+        let isAdmin = false;
+        let adminToken = null;
+        let firebaseAuth = null;
+        let dashboard = null;
+        let typingStartTime = 0;
+        let charCount = 0;
+
+        const BUFFER_STATES = {
+            normal: { name: 'Normal', intensity: 0, color: '#22c55e', icon: '😊', desc: 'All systems go!' },
+            low_energy: { name: 'Low Energy', intensity: 30, color: '#eab308', icon: '😔', desc: 'Taking it easy today' },
+            stressed: { name: 'Stressed', intensity: 50, color: '#f97316', icon: '😰', desc: 'Tasks auto-postponed' },
+            overwhelmed: { name: 'Overwhelmed', intensity: 80, color: '#ef4444', icon: '😫', desc: 'Maximum protection active' },
+            crisis: { name: 'Crisis Mode', intensity: 100, color: '#dc2626', icon: '🆘', desc: 'All non-essential blocked' },
+            recovering: { name: 'Recovering', intensity: 20, color: '#06b6d4', icon: '🌱', desc: 'Gentle healing mode' },
+            focused: { name: 'Deep Focus', intensity: 40, color: '#8b5cf6', icon: '🎯', desc: 'Distractions minimized' }
+        };
+
+        const CATEGORIES = {
+            food: { icon: '🍔', color: 'food' },
+            shopping: { icon: '🛍️', color: 'shopping' },
+            transport: { icon: '🚗', color: 'transport' },
+            bills: { icon: '📄', color: 'bills' },
+            entertainment: { icon: '🎬', color: 'entertainment' },
+            health: { icon: '💊', color: 'health' },
+            groceries: { icon: '🥬', color: 'groceries' },
+            transfer: { icon: '💸', color: 'transfer' },
+            other: { icon: '📦', color: 'other' }
+        };
+
+        async function api(url, opts = {}) {
+            const headers = { 'Content-Type': 'application/json' };
+            if (authToken) headers.Authorization = `Bearer ${authToken}`;
+            if (adminToken && url.includes('/admin/')) headers.Authorization = `Bearer ${adminToken}`;
+            
+            const res = await fetch(API + url, { ...opts, headers });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Error');
+            return data;
+        }
+
+        // Typing speed detection
+        function trackTyping(e) {
+            if (!typingStartTime) typingStartTime = Date.now();
+            charCount++;
+            
+            const elapsed = (Date.now() - typingStartTime) / 1000 / 60; // minutes
+            if (elapsed > 0.1) { // After 6 seconds
+                const wpm = (charCount / 5) / elapsed;
+                const input = e.target;
+                input.classList.remove('typing-fast', 'typing-slow');
+                if (wpm > 80) input.classList.add('typing-fast');
+                else if (wpm < 20) input.classList.add('typing-slow');
+            }
+        }
+
+        function resetTyping() {
+            const elapsed = (Date.now() - typingStartTime) / 1000 / 60;
+            const wpm = elapsed > 0 ? (charCount / 5) / elapsed : 0;
+            typingStartTime = 0;
+            charCount = 0;
+            return wpm;
+        }
+
+        async function initFirebase() {
+            try {
+                const s = await api('/api/admin/settings').catch(() => null);
+                if (!s || s.firebase_configured !== '1' || !s.firebase_api_key) return false;
+                
+                firebase.initializeApp({
+                    apiKey: s.firebase_api_key,
+                    authDomain: s.firebase_auth_domain,
+                    projectId: s.firebase_project_id,
+                    appId: s.firebase_app_id
+                });
+                firebaseAuth = firebase.auth();
+                return true;
+            } catch (e) { return false; }
+        }
+
+        async function signInGoogle() {
+            if (!firebaseAuth) return toast('Google login not configured', 'error');
+            try {
+                const result = await firebaseAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+                await handleAuth(result.user);
+            } catch (e) { toast(e.message, 'error'); }
+        }
+
+        async function signInFacebook() {
+            if (!firebaseAuth) return toast('Facebook login not configured', 'error');
+            try {
+                const result = await firebaseAuth.signInWithPopup(new firebase.auth.FacebookAuthProvider());
+                await handleAuth(result.user);
+            } catch (e) { toast(e.message, 'error'); }
+        }
+
+        async function handleAuth(user) {
+            const data = await api('/api/auth/firebase', {
+                method: 'POST',
+                body: JSON.stringify({ 
+                    uid: user.uid, 
+                    email: user.email, 
+                    name: user.displayName, 
+                    photo: user.photoURL,
+                    phone: user.phoneNumber
+                })
+            });
+            authToken = data.token;
+            currentUser = data.user;
+            localStorage.setItem('lb_token', authToken);
+            localStorage.setItem('lb_user', JSON.stringify(currentUser));
+            renderApp();
+            toast('Welcome to your safe space, ' + currentUser.name.split(' ')[0] + ' 💜');
+        }
+
+        async function init() {
+            await initFirebase();
+            
+            const savedAdmin = localStorage.getItem('lb_admin');
+            if (savedAdmin) { adminToken = savedAdmin; isAdmin = true; return renderAdmin(); }
+            
+            const token = localStorage.getItem('lb_token');
+            const user = localStorage.getItem('lb_user');
+            if (token && user) {
+                authToken = token;
+                currentUser = JSON.parse(user);
+                try {
+                    const profile = await api('/api/user/profile');
+                    currentUser = { ...currentUser, ...profile };
+                    return renderApp();
+                } catch (e) { localStorage.clear(); }
+            }
+            renderLanding();
+            setTimeout(showInstallBanner, 3000);
+        }
+
+        function renderLanding() {
+            document.getElementById('app').innerHTML = `
+                <div class="min-h-screen flex flex-col">
+                    <nav class="p-4 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="text-2xl">🛡️</span>
+                            <span class="font-bold text-lg">Life Buffer</span>
+                        </div>
+                    </nav>
+                    
+                    <div class="flex-1 flex flex-col justify-center px-6 py-8 text-center fade-in">
+                        <div class="mb-8">
+                            <div class="w-24 h-24 rounded-3xl gradient-primary flex items-center justify-center mx-auto mb-6 glow shield-pulse">
+                                <span class="text-5xl">🛡️</span>
+                            </div>
+                            <h1 class="text-3xl font-bold mb-3">Life Buffer</h1>
+                            <p class="text-purple-300 text-lg font-medium">Your Personal Shock Absorber</p>
+                            <p class="text-gray-400 mt-2">Automatically reduces life pressure on bad days</p>
+                        </div>
+                        
+                        <div class="max-w-sm mx-auto mb-8">
+                            <div class="space-y-3 text-left mb-8">
+                                <div class="glass rounded-xl p-3 flex items-center gap-3">
+                                    <span class="text-xl">📱</span>
+                                    <div>
+                                        <p class="text-sm font-medium">Auto SMS Sync</p>
+                                        <p class="text-xs text-gray-400">Track spending without typing</p>
+                                    </div>
+                                </div>
+                                <div class="glass rounded-xl p-3 flex items-center gap-3">
+                                    <span class="text-xl">🧠</span>
+                                    <div>
+                                        <p class="text-sm font-medium">AI Mood Detection</p>
+                                        <p class="text-xs text-gray-400">We sense when you're struggling</p>
+                                    </div>
+                                </div>
+                                <div class="glass rounded-xl p-3 flex items-center gap-3">
+                                    <span class="text-xl">🔒</span>
+                                    <div>
+                                        <p class="text-sm font-medium">Commitment Vault</p>
+                                        <p class="text-xs text-gray-400">Block impulsive decisions</p>
+                                    </div>
+                                </div>
+                                <div class="glass rounded-xl p-3 flex items-center gap-3">
+                                    <span class="text-xl">💬</span>
+                                    <div>
+                                        <p class="text-sm font-medium">One-Tap Auto-Replies</p>
+                                        <p class="text-xs text-gray-400">Respond without explaining</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-3 max-w-xs mx-auto">
+                            <button onclick="signInGoogle()" class="w-full py-4 bg-white text-gray-800 rounded-xl font-semibold btn flex items-center justify-center gap-3">
+                                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-5 h-5">
+                                Continue with Google
+                            </button>
+                            <button onclick="signInFacebook()" class="w-full py-4 bg-[#1877F2] text-white rounded-xl font-semibold btn flex items-center justify-center gap-3">
+                                <i class="fab fa-facebook-f"></i>
+                                Continue with Facebook
+                            </button>
+                        </div>
+                        
+                        <p class="text-gray-600 text-xs mt-6">It's okay to not be okay. We've got your back.</p>
+                    </div>
+                    
+                    <div class="p-6 border-t border-white/5">
+                        <div class="grid grid-cols-3 gap-4 text-center mb-6">
+                            <div><p class="text-2xl font-bold">🧠</p><p class="text-xs text-gray-500">AI Detection</p></div>
+                            <div><p class="text-2xl font-bold">🔒</p><p class="text-xs text-gray-500">Decision Guard</p></div>
+                            <div><p class="text-2xl font-bold">💜</p><p class="text-xs text-gray-500">Self-Care First</p></div>
+                        </div>
+                        
+                        <button onclick="showAdminLogin()" class="w-full py-2 text-gray-600 text-sm">
+                            <i class="fas fa-shield-alt mr-1"></i> Admin
+                        </button>
+                    </div>
+                </div>
+                ${renderModals()}
+            `;
+        }
+
+        function renderModals() {
+            return `
+                <div id="adminModal" class="fixed inset-0 bg-black/80 flex items-end justify-center z-50 hidden">
+                    <div class="glass rounded-t-3xl p-6 w-full max-w-lg fade-in safe-bottom">
+                        <div class="w-12 h-1 bg-gray-600 rounded-full mx-auto mb-4"></div>
+                        <h2 class="text-xl font-bold mb-4"><i class="fas fa-shield-alt text-purple-400 mr-2"></i>Admin</h2>
+                        <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                            <input type="email" id="adminEmail" required class="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white" placeholder="Email">
+                            <input type="password" id="adminPass" required class="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white" placeholder="Password">
+                            <button type="submit" class="w-full py-4 gradient-primary text-white rounded-xl font-bold btn">Login</button>
+                        </form>
+                        <button onclick="closeModal('adminModal')" class="w-full py-3 text-gray-400 mt-2">Cancel</button>
+                    </div>
+                </div>
+                
+                <div id="moodModal" class="fixed inset-0 bg-black/80 flex items-end justify-center z-50 hidden">
+                    <div class="glass rounded-t-3xl p-6 w-full max-w-lg fade-in safe-bottom max-h-[85vh] overflow-y-auto">
+                        <div class="w-12 h-1 bg-gray-600 rounded-full mx-auto mb-4"></div>
+                        <h2 class="text-xl font-bold mb-4 text-center">How are you feeling?</h2>
+                        
+                        <!-- Quick Mood -->
+                        <div class="flex justify-around mb-6">
+                            ${['😊', '😐', '😔', '😫', '😴', '😤', '🤗'].map(e => `
+                                <button onclick="quickMood('${e}')" class="text-3xl p-2 hover:scale-125 transition btn">${e}</button>
+                            `).join('')}
+                        </div>
+                        
+                        <p class="text-center text-gray-500 text-sm mb-4">— or detailed check-in —</p>
+                        
+                        <form onsubmit="handleMoodLog(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-sm text-gray-400 mb-2">Mood <span id="moodVal" class="text-purple-400">50</span></label>
+                                <input type="range" id="moodSlider" min="0" max="100" value="50" class="w-full mood-slider" oninput="document.getElementById('moodVal').textContent=this.value">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-400 mb-2">Energy <span id="energyVal" class="text-cyan-400">50</span></label>
+                                <input type="range" id="energySlider" min="0" max="100" value="50" class="w-full mood-slider" oninput="document.getElementById('energyVal').textContent=this.value">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-400 mb-2">Stress <span id="stressVal" class="text-orange-400">50</span></label>
+                                <input type="range" id="stressSlider" min="0" max="100" value="50" class="w-full mood-slider" oninput="document.getElementById('stressVal').textContent=this.value">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-400 mb-2">Sleep (hours)</label>
+                                <input type="number" id="sleepInput" step="0.5" min="0" max="24" class="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white" placeholder="7">
+                            </div>
+                            <button type="submit" class="w-full py-4 gradient-primary text-white rounded-xl font-bold btn">Log & Analyze</button>
+                        </form>
+                        <button onclick="closeModal('moodModal')" class="w-full py-3 text-gray-400 mt-2">Cancel</button>
+                    </div>
+                </div>
+                
+                <div id="bufferModal" class="fixed inset-0 bg-black/80 flex items-end justify-center z-50 hidden">
+                    <div class="glass rounded-t-3xl p-6 w-full max-w-lg fade-in safe-bottom max-h-[85vh] overflow-y-auto">
+                        <div class="w-12 h-1 bg-gray-600 rounded-full mx-auto mb-4"></div>
+                        <h2 class="text-xl font-bold mb-4 text-center">Activate Buffer</h2>
+                        <div class="space-y-3" id="bufferStates"></div>
+                        <button onclick="closeModal('bufferModal')" class="w-full py-3 text-gray-400 mt-4">Cancel</button>
+                    </div>
+                </div>
+                
+                <div id="smsModal" class="fixed inset-0 bg-black/80 flex items-end justify-center z-50 hidden">
+                    <div class="glass rounded-t-3xl p-6 w-full max-w-lg fade-in safe-bottom max-h-[85vh] overflow-y-auto">
+                        <div class="w-12 h-1 bg-gray-600 rounded-full mx-auto mb-4"></div>
+                        <h2 class="text-xl font-bold mb-2 text-center">📱 Sync SMS</h2>
+                        <p class="text-gray-400 text-sm text-center mb-4">Paste bank SMS messages to auto-track spending</p>
+                        
+                        <textarea id="smsInput" rows="6" class="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white resize-none typing-tracker" 
+                            placeholder="Paste one or more bank SMS here...&#10;&#10;Example:&#10;Rs.500 debited from A/c XX1234 to SWIGGY on 15-01-25. Avl Bal: Rs.12,500"
+                            oninput="trackTyping(event)"></textarea>
+                        
+                        <button onclick="syncSMS()" class="w-full py-4 gradient-primary text-white rounded-xl font-bold btn mt-4">
+                            <i class="fas fa-sync mr-2"></i>Parse & Sync
+                        </button>
+                        
+                        <div class="mt-4 p-4 glass rounded-xl">
+                            <p class="text-xs text-gray-400 mb-2"><i class="fas fa-info-circle mr-1"></i> Supported Banks:</p>
+                            <p class="text-xs text-gray-500">HDFC, ICICI, SBI, Axis, Kotak, PNB, BOB, Canara, YES, IDBI, IndusInd, Paytm, PhonePe, GPay, Amazon Pay & more</p>
+                        </div>
+                        
+                        <button onclick="closeModal('smsModal')" class="w-full py-3 text-gray-400 mt-2">Cancel</button>
+                    </div>
+                </div>
+                
+                <div id="vaultModal" class="fixed inset-0 bg-black/80 flex items-end justify-center z-50 hidden">
+                    <div class="glass rounded-t-3xl p-6 w-full max-w-lg fade-in safe-bottom">
+                        <div class="w-12 h-1 bg-gray-600 rounded-full mx-auto mb-4"></div>
+                        <h2 class="text-xl font-bold mb-4 text-center">🔒 Commitment Vault</h2>
+                        <p class="text-gray-400 text-sm text-center mb-4">Lock a decision to prevent impulse actions</p>
+                        
+                        <form onsubmit="addToVault(event)" class="space-y-4">
+                            <input type="text" id="vaultTitle" required class="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white typing-tracker" placeholder="What decision? (e.g., Buy iPhone)" oninput="trackTyping(event)">
+                            <input type="number" id="vaultAmount" class="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white" placeholder="Amount ₹ (optional)">
+                            <select id="vaultCategory" class="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white">
+                                <option value="shopping">🛍️ Shopping</option>
+                                <option value="food">🍔 Food</option>
+                                <option value="entertainment">🎬 Entertainment</option>
+                                <option value="investment">📈 Investment</option>
+                                <option value="other">📦 Other</option>
+                            </select>
+                            <div>
+                                <label class="block text-sm text-gray-400 mb-2">Cooling Period</label>
+                                <div class="flex gap-2">
+                                    ${[1, 6, 12, 24, 48, 72].map(h => `
+                                        <button type="button" onclick="document.getElementById('vaultHours').value=${h}" class="flex-1 py-2 glass rounded-lg text-sm btn ${h === 24 ? 'border-purple-500' : ''}">${h}h</button>
+                                    `).join('')}
+                                </div>
+                                <input type="hidden" id="vaultHours" value="24">
+                            </div>
+                            <textarea id="vaultReason" rows="2" class="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white resize-none" placeholder="Why do you want this? (helps you decide later)"></textarea>
+                            <button type="submit" class="w-full py-4 gradient-primary text-white rounded-xl font-bold btn">
+                                <i class="fas fa-lock mr-2"></i>Lock Decision
+                            </button>
+                        </form>
+                        <button onclick="closeModal('vaultModal')" class="w-full py-3 text-gray-400 mt-2">Cancel</button>
+                    </div>
+                </div>
+                
+                <div id="contactModal" class="fixed inset-0 bg-black/80 flex items-end justify-center z-50 hidden">
+                    <div class="glass rounded-t-3xl p-6 w-full max-w-lg fade-in safe-bottom">
+                        <div class="w-12 h-1 bg-gray-600 rounded-full mx-auto mb-4"></div>
+                        <h2 class="text-xl font-bold mb-4">Add Protected Contact</h2>
+                        <form onsubmit="addContact(event)" class="space-y-4">
+                            <input type="text" id="contactName" required class="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white" placeholder="Name">
+                            <input type="tel" id="contactPhone" class="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white" placeholder="Phone">
+                            <select id="contactRelation" class="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white">
+                                <option value="family">👨‍👩‍👧 Family</option>
+                                <option value="friend">👋 Friend</option>
+                                <option value="work">💼 Work</option>
+                                <option value="other">👤 Other</option>
+                            </select>
+                            <textarea id="contactReply" rows="2" class="w-full px-4 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white resize-none" placeholder="Auto-reply message">I'm taking some time for myself. Will get back to you soon 💜</textarea>
+                            <button type="submit" class="w-full py-4 gradient-primary text-white rounded-xl font-bold btn">Add Contact</button>
+                        </form>
+                        <button onclick="closeModal('contactModal')" class="w-full py-3 text-gray-400 mt-2">Cancel</button>
+                    </div>
+                </div>
+                
+                <div id="replyModal" class="fixed inset-0 bg-black/80 flex items-end justify-center z-50 hidden">
+                    <div class="glass rounded-t-3xl p-6 w-full max-w-lg fade-in safe-bottom">
+                        <div class="w-12 h-1 bg-gray-600 rounded-full mx-auto mb-4"></div>
+                        <h2 class="text-xl font-bold mb-4 text-center">💬 Quick Reply</h2>
+                        <div id="replyList" class="space-y-3 max-h-64 overflow-y-auto"></div>
+                        <button onclick="closeModal('replyModal')" class="w-full py-3 text-gray-400 mt-4">Cancel</button>
+                    </div>
+                </div>
+                
+                <div id="upgradeModal" class="fixed inset-0 bg-black/80 flex items-end justify-center z-50 hidden">
+                    <div class="glass rounded-t-3xl p-6 w-full max-w-lg fade-in safe-bottom">
+                        <div class="w-12 h-1 bg-gray-600 rounded-full mx-auto mb-4"></div>
+                        <div class="text-center mb-6">
+                            <span class="text-4xl">🛡️</span>
+                            <h2 class="text-2xl font-bold text-purple-400 mt-2">Life Buffer Pro</h2>
+                            <p class="text-4xl font-bold mt-2">₹149<span class="text-lg text-gray-400">/mo</span></p>
+                        </div>
+                        <ul class="space-y-3 mb-6">
+                            <li class="flex items-center text-gray-300"><i class="fas fa-check text-green-400 mr-3 w-4"></i>5000 SMS syncs/month</li>
+                            <li class="flex items-center text-gray-300"><i class="fas fa-check text-green-400 mr-3 w-4"></i>100 protected contacts</li>
+                            <li class="flex items-center text-gray-300"><i class="fas fa-check text-green-400 mr-3 w-4"></i>500 vault entries</li>
+                            <li class="flex items-center text-gray-300"><i class="fas fa-check text-green-400 mr-3 w-4"></i>365 days history</li>
+                            <li class="flex items-center text-gray-300"><i class="fas fa-check text-green-400 mr-3 w-4"></i>Weekly email reports</li>
+                            <li class="flex items-center text-gray-300"><i class="fas fa-check text-green-400 mr-3 w-4"></i>Advanced AI detection</li>
+                        </ul>
+                        <button onclick="handleUpgrade()" class="w-full py-4 gradient-primary text-white rounded-xl font-bold btn">Upgrade Now</button>
+                        <button onclick="closeModal('upgradeModal')" class="w-full py-3 text-gray-400 mt-2">Maybe Later</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function renderApp() {
+            document.getElementById('app').innerHTML = `
+                <div class="min-h-screen flex flex-col pb-20">
+                    <nav class="p-4 flex items-center justify-between border-b border-white/5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl">🛡️</span>
+                            <span class="font-bold">Life Buffer</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-1 rounded text-xs ${currentUser.plan === 'pro' ? 'bg-purple-500/20 text-purple-400' : 'bg-gray-700 text-gray-400'}">
+                                ${currentUser.plan === 'pro' ? '⭐ Pro' : 'Free'}
+                            </span>
+                        </div>
+                    </nav>
+                    
+                    <div id="content" class="flex-1 p-4 overflow-y-auto">
+                        <div class="flex items-center justify-center h-40"><i class="fas fa-spinner spin text-2xl text-purple-400"></i></div>
+                    </div>
+                    
+                    <div class="fixed bottom-0 left-0 right-0 bg-[#0f0f1a] border-t border-white/5 px-2 py-2 flex justify-around safe-bottom">
+                        <button onclick="showTab('home')" class="nav-btn flex flex-col items-center p-2 text-purple-400" data-tab="home">
+                            <i class="fas fa-home text-lg"></i><span class="text-xs mt-1">Home</span>
+                        </button>
+                        <button onclick="showTab('money')" class="nav-btn flex flex-col items-center p-2 text-gray-400" data-tab="money">
+                            <i class="fas fa-wallet text-lg"></i><span class="text-xs mt-1">Money</span>
+                        </button>
+                        <button onclick="showModal('moodModal')" class="flex flex-col items-center p-2 -mt-6">
+                            <div class="w-14 h-14 gradient-primary rounded-full flex items-center justify-center shadow-lg glow">
+                                <i class="fas fa-plus text-xl"></i>
+                            </div>
+                        </button>
+                        <button onclick="showTab('vault')" class="nav-btn flex flex-col items-center p-2 text-gray-400" data-tab="vault">
+                            <i class="fas fa-lock text-lg"></i><span class="text-xs mt-1">Vault</span>
+                        </button>
+                        <button onclick="showTab('settings')" class="nav-btn flex flex-col items-center p-2 text-gray-400" data-tab="settings">
+                            <i class="fas fa-cog text-lg"></i><span class="text-xs mt-1">Settings</span>
+                        </button>
+                    </div>
+                </div>
+                ${renderModals()}
+            `;
+            await loadDashboard();
+        }
+
+        async function loadDashboard() {
+            try {
+                dashboard = await api('/api/dashboard');
+                showTab('home');
+            } catch (e) { toast(e.message, 'error'); }
+        }
+
+        function showTab(tab) {
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.classList.toggle('text-purple-400', b.dataset.tab === tab);
+                b.classList.toggle('text-gray-400', b.dataset.tab !== tab);
+            });
+            
+            if (tab === 'home') renderHome();
+            else if (tab === 'money') renderMoney();
+            else if (tab === 'vault') renderVault();
+            else if (tab === 'settings') renderSettings();
+        }
+
+        function renderHome() {
+            const d = dashboard;
+            const activeState = d.activeBuffer ? BUFFER_STATES[d.activeBuffer.state] : BUFFER_STATES.normal;
+            
+            document.getElementById('content').innerHTML = `
+                <div class="fade-in space-y-4">
+                    <!-- Buffer Status -->
+                    <div class="glass rounded-2xl p-4 border-2 state-${d.activeBuffer?.state || 'normal'}">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span class="text-3xl ${d.activeBuffer ? 'pulse-soft' : ''}">${activeState.icon}</span>
+                                <div>
+                                    <p class="font-bold">${activeState.name}</p>
+                                    <p class="text-xs text-gray-400">${activeState.desc}</p>
+                                </div>
+                            </div>
+                            ${d.activeBuffer ? 
+                                `<button onclick="deactivateBuffer()" class="px-3 py-1 bg-gray-700/50 rounded-lg text-xs">Deactivate</button>` :
+                                `<button onclick="showBufferOptions()" class="px-3 py-1 gradient-primary rounded-lg text-xs btn">Activate</button>`
+                            }
+                        </div>
+                        ${d.detection && d.detection.confidence >= 0.6 && !d.activeBuffer ? `
+                            <div class="mt-3 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-xl">
+                                <p class="text-sm text-yellow-400"><i class="fas fa-brain mr-1"></i> AI Detection: ${d.detection.suggestedState}</p>
+                                <p class="text-xs text-gray-400 mt-1">${d.detection.reasons.join(', ')}</p>
+                                <button onclick="activateBuffer('${d.detection.suggestedState}')" class="mt-2 px-4 py-2 gradient-warning rounded-lg text-sm btn">Activate ${d.detection.stateInfo.name}</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                    
+                    <!-- Quick Actions -->
+                    <div class="grid grid-cols-4 gap-2">
+                        <button onclick="showModal('moodModal')" class="glass rounded-xl p-3 text-center btn">
+                            <span class="text-xl">😊</span>
+                            <p class="text-xs mt-1 text-gray-400">Mood</p>
+                        </button>
+                        <button onclick="showModal('smsModal')" class="glass rounded-xl p-3 text-center btn">
+                            <span class="text-xl">📱</span>
+                            <p class="text-xs mt-1 text-gray-400">SMS</p>
+                        </button>
+                        <button onclick="showModal('vaultModal')" class="glass rounded-xl p-3 text-center btn">
+                            <span class="text-xl">🔒</span>
+                            <p class="text-xs mt-1 text-gray-400">Vault</p>
+                        </button>
+                        <button onclick="showQuickReplies()" class="glass rounded-xl p-3 text-center btn">
+                            <span class="text-xl">💬</span>
+                            <p class="text-xs mt-1 text-gray-400">Reply</p>
+                        </button>
+                    </div>
+                    
+                    <!-- Today's Spending -->
+                    <div class="glass rounded-xl p-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <p class="text-sm text-gray-400">Today's Spending</p>
+                            <p class="text-xl font-bold ${d.todaySpending > (d.weekStats?.avg_mood || 1000) ? 'text-red-400' : 'text-white'}">₹${Math.round(d.todaySpending || 0).toLocaleString()}</p>
+                        </div>
+                        ${d.todaySpending > 2000 ? `<p class="text-xs text-yellow-400"><i class="fas fa-exclamation-triangle mr-1"></i>Higher than usual</p>` : ''}
+                    </div>
+                    
+                    <!-- Today's Mood -->
+                    ${d.todayMood ? `
+                        <div class="glass rounded-xl p-4">
+                            <p class="text-sm text-gray-400 mb-2">Today's Check-in</p>
+                            <div class="flex justify-between">
+                                <div class="text-center"><p class="text-lg font-bold">${d.todayMood.mood}</p><p class="text-xs text-gray-500">Mood</p></div>
+                                <div class="text-center"><p class="text-lg font-bold">${d.todayMood.energy}</p><p class="text-xs text-gray-500">Energy</p></div>
+                                <div class="text-center"><p class="text-lg font-bold">${d.todayMood.stress}</p><p class="text-xs text-gray-500">Stress</p></div>
+                                <div class="text-center"><p class="text-lg font-bold">${d.todayMood.sleep_hours || '-'}</p><p class="text-xs text-gray-500">Sleep</p></div>
+                            </div>
+                        </div>
+                    ` : `
+                        <button onclick="showModal('moodModal')" class="w-full glass rounded-xl p-4 text-left btn border border-purple-500/30">
+                            <div class="flex items-center gap-3">
+                                <span class="text-2xl">🌅</span>
+                                <div>
+                                    <p class="font-medium">How are you feeling?</p>
+                                    <p class="text-xs text-gray-400">Log your mood to activate AI protection</p>
+                                </div>
+                            </div>
+                        </button>
+                    `}
+                    
+                    <!-- Active Commitments -->
+                    ${d.activeCommitments?.length > 0 ? `
+                        <div>
+                            <p class="text-sm font-medium text-gray-400 mb-2">🔒 Locked Decisions</p>
+                            <div class="space-y-2">
+                                ${d.activeCommitments.slice(0, 3).map(c => {
+                                    const remaining = Math.max(0, Math.ceil((new Date(c.unlocks_at) - new Date()) / (1000 * 60 * 60)));
+                                    return `
+                                        <div class="glass rounded-xl p-3 border border-orange-500/30">
+                                            <div class="flex justify-between items-center">
+                                                <div>
+                                                    <p class="font-medium">${esc(c.title)}</p>
+                                                    <p class="text-xs text-gray-500">${c.amount ? '₹' + c.amount : ''}</p>
+                                                </div>
+                                                <span class="text-xs text-orange-400">${remaining}h left</span>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    <!-- Flagged Transactions -->
+                    ${d.flaggedTransactions?.length > 0 ? `
+                        <div>
+                            <p class="text-sm font-medium text-red-400 mb-2">⚠️ Flagged Spending</p>
+                            <div class="space-y-2">
+                                ${d.flaggedTransactions.slice(0, 3).map(t => `
+                                    <div class="glass rounded-xl p-3 border border-red-500/30">
+                                        <div class="flex justify-between items-center">
+                                            <div>
+                                                <p class="font-medium">₹${t.parsed_amount}</p>
+                                                <p class="text-xs text-gray-500">${t.parsed_merchant || t.category}</p>
+                                            </div>
+                                            <p class="text-xs text-red-400">${t.flag_reason}</p>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    <!-- Upgrade CTA -->
+                    ${currentUser.plan !== 'pro' ? `
+                        <button onclick="showModal('upgradeModal')" class="w-full glass rounded-xl p-4 border border-purple-500/30 text-left btn">
+                            <div class="flex items-center gap-3">
+                                <span class="text-2xl">⭐</span>
+                                <div>
+                                    <p class="font-medium text-purple-400">Upgrade to Pro</p>
+                                    <p class="text-xs text-gray-400">AI detection, unlimited syncs, weekly reports</p>
+                                </div>
+                            </div>
+                        </button>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        async function renderMoney() {
+            const insights = await api('/api/sms/insights');
+            
+            document.getElementById('content').innerHTML = `
+                <div class="fade-in space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-lg font-bold">💰 Money Insights</h2>
+                        <button onclick="showModal('smsModal')" class="px-3 py-1 gradient-primary rounded-lg text-sm btn">
+                            <i class="fas fa-plus mr-1"></i>Sync SMS
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="glass rounded-xl p-3 text-center">
+                            <p class="text-xl font-bold">₹${Math.round(insights.today).toLocaleString()}</p>
+                            <p class="text-xs text-gray-500">Today</p>
+                        </div>
+                        <div class="glass rounded-xl p-3 text-center">
+                            <p class="text-xl font-bold">₹${Math.round(insights.thisWeek).toLocaleString()}</p>
+                            <p class="text-xs text-gray-500">This Week</p>
+                        </div>
+                        <div class="glass rounded-xl p-3 text-center">
+                            <p class="text-xl font-bold">₹${Math.round(insights.thisMonth).toLocaleString()}</p>
+                            <p class="text-xs text-gray-500">This Month</p>
+                        </div>
+                    </div>
+                    
+                    ${insights.insights?.length > 0 ? `
+                        <div class="space-y-2">
+                            ${insights.insights.map(i => `
+                                <div class="glass rounded-xl p-3 border ${i.type === 'warning' ? 'border-yellow-500/30' : i.type === 'shield' ? 'border-purple-500/30' : 'border-blue-500/30'}">
+                                    <p class="text-sm"><span class="mr-2">${i.icon}</span>${i.title}</p>
+                                    <p class="text-xs text-gray-400 mt-1">${i.message}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                    
+                    <div>
+                        <p class="text-sm font-medium text-gray-400 mb-2">By Category</p>
+                        <div class="space-y-2">
+                            ${insights.byCategory.map(c => {
+                                const cat = CATEGORIES[c.category] || CATEGORIES.other;
+                                return `
+                                    <div class="glass rounded-xl p-3 flex items-center justify-between">
+                                        <div class="flex items-center gap-3">
+                                            <span class="text-xl">${cat.icon}</span>
+                                            <div>
+                                                <p class="font-medium capitalize">${c.category}</p>
+                                                <p class="text-xs text-gray-500">${c.count} transactions</p>
+                                            </div>
+                                        </div>
+                                        <p class="font-bold">₹${Math.round(c.total).toLocaleString()}</p>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                    
+                    ${insights.topMerchants?.length > 0 ? `
+                        <div>
+                            <p class="text-sm font-medium text-gray-400 mb-2">Top Merchants</p>
+                            <div class="space-y-2">
+                                ${insights.topMerchants.map(m => `
+                                    <div class="glass rounded-xl p-3 flex items-center justify-between">
+                                        <p class="font-medium">${m.merchant}</p>
+                                        <p class="text-sm text-gray-400">₹${Math.round(m.total).toLocaleString()}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        async function renderVault() {
+            const vault = await api('/api/vault');
+            
+            document.getElementById('content').innerHTML = `
+                <div class="fade-in space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-lg font-bold">🔒 Commitment Vault</h2>
+                        <button onclick="showModal('vaultModal')" class="px-3 py-1 gradient-primary rounded-lg text-sm btn">
+                            <i class="fas fa-plus mr-1"></i>Add
+                        </button>
+                    </div>
+                    
+                    <p class="text-gray-400 text-sm">Lock impulsive decisions. Decide with a clear head later.</p>
+                    
+                    ${vault.active.length > 0 ? `
+                        <div>
+                            <p class="text-sm font-medium text-orange-400 mb-2">🔐 Locked (${vault.active.length})</p>
+                            <div class="space-y-3">
+                                ${vault.active.map(c => {
+                                    const remaining = Math.max(0, (new Date(c.unlocks_at) - new Date()) / (1000 * 60 * 60));
+                                    const canUnlock = remaining <= 0;
+                                    return `
+                                        <div class="glass rounded-xl p-4 border ${canUnlock ? 'border-green-500/30' : 'border-orange-500/30'}">
+                                            <div class="flex justify-between items-start mb-2">
+                                                <div>
+                                                    <p class="font-bold">${esc(c.title)}</p>
+                                                    ${c.amount ? `<p class="text-sm text-gray-400">₹${c.amount.toLocaleString()}</p>` : ''}
+                                                </div>
+                                                <span class="text-xs px-2 py-1 rounded ${canUnlock ? 'bg-green-500/20 text-green-400' : 'bg-orange-500/20 text-orange-400'}">
+                                                    ${canUnlock ? '🔓 Ready' : `${Math.ceil(remaining)}h left`}
+                                                </span>
+                                            </div>
+                                            ${c.reason ? `<p class="text-xs text-gray-500 mb-3">"${esc(c.reason)}"</p>` : ''}
+                                            <div class="flex gap-2">
+                                                <button onclick="vaultDecide('${c.id}', 'cancel')" class="flex-1 py-2 bg-green-500/20 text-green-400 rounded-lg text-sm btn">Cancel ✓</button>
+                                                ${canUnlock ? `<button onclick="vaultDecide('${c.id}', 'proceed')" class="flex-1 py-2 bg-red-500/20 text-red-400 rounded-lg text-sm btn">Proceed</button>` : ''}
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    ` : `
+                        <div class="glass rounded-xl p-6 text-center">
+                            <span class="text-4xl">🎉</span>
+                            <p class="mt-2 text-gray-400">No locked decisions</p>
+                            <p class="text-xs text-gray-500">You're in control!</p>
+                        </div>
+                    `}
+                    
+                    ${vault.history.length > 0 ? `
+                        <div>
+                            <p class="text-sm font-medium text-gray-400 mb-2">History</p>
+                            <div class="space-y-2">
+                                ${vault.history.slice(0, 5).map(c => `
+                                    <div class="glass rounded-xl p-3 flex items-center justify-between">
+                                        <div>
+                                            <p class="font-medium ${c.decision === 'cancel' ? 'line-through text-gray-500' : ''}">${esc(c.title)}</p>
+                                            <p class="text-xs text-gray-500">${c.amount ? '₹' + c.amount : ''}</p>
+                                        </div>
+                                        <span class="text-xs ${c.decision === 'cancel' ? 'text-green-400' : 'text-red-400'}">
+                                            ${c.decision === 'cancel' ? '✓ Cancelled' : '→ Proceeded'}
+                                        </span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        async function renderSettings() {
+            const contacts = await api('/api/contacts');
+            const webhooks = await api('/api/webhooks');
+            
+            document.getElementById('content').innerHTML = `
+                <div class="fade-in space-y-4">
+                    <h2 class="text-lg font-bold">⚙️ Settings</h2>
+                    
+                    <div class="glass rounded-xl p-4 flex items-center gap-4">
+                        ${currentUser.photo ? `<img src="${currentUser.photo}" class="w-14 h-14 rounded-full">` : '<div class="w-14 h-14 rounded-full bg-gray-700 flex items-center justify-center text-xl">👤</div>'}
+                        <div>
+                            <p class="font-bold">${esc(currentUser.name)}</p>
+                            <p class="text-sm text-gray-400">${currentUser.email}</p>
+                            <span class="inline-block mt-1 px-2 py-0.5 rounded text-xs ${currentUser.plan === 'pro' ? 'bg-purple-500/20 text-purple-400' : 'bg-gray-700 text-gray-400'}">${currentUser.plan === 'pro' ? '⭐ Pro' : 'Free'}</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Install App -->
+                    <button onclick="installApp()" class="w-full glass rounded-xl p-4 text-left btn border border-purple-500/30">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xl">📲</span>
+                            <div>
+                                <p class="font-medium">Install App</p>
+                                <p class="text-xs text-gray-400">Add to home screen</p>
+                            </div>
+                        </div>
+                    </button>
+                    
+                    <!-- Protected Contacts -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <p class="font-medium">Protected Contacts (${contacts.length})</p>
+                            <button onclick="showModal('contactModal')" class="text-purple-400 text-sm"><i class="fas fa-plus mr-1"></i>Add</button>
+                        </div>
+                        <div class="space-y-2">
+                            ${contacts.map(c => `
+                                <div class="glass rounded-xl p-3 flex items-center justify-between">
+                                    <div>
+                                        <p class="font-medium">${esc(c.name)}</p>
+                                        <p class="text-xs text-gray-500">${c.relationship}</p>
+                                    </div>
+                                    <button onclick="deleteContact('${c.id}')" class="text-red-400 text-sm"><i class="fas fa-trash"></i></button>
+                                </div>
+                            `).join('') || '<p class="text-gray-500 text-sm">No contacts yet</p>'}
+                        </div>
+                    </div>
+                    
+                    <!-- Tasker Webhook -->
+                    <div class="glass rounded-xl p-4">
+                        <p class="font-medium mb-2">🔗 Tasker/IFTTT Webhook</p>
+                        <p class="text-xs text-gray-400 mb-3">Auto-sync SMS using Tasker or IFTTT (advanced)</p>
+                        ${webhooks.length > 0 ? `
+                            <div class="bg-gray-800/50 rounded-lg p-2 text-xs font-mono break-all text-gray-300">
+                                POST ${window.location.origin}/api/webhook/${webhooks[0].id}/${webhooks[0].secret_key}
+                            </div>
+                        ` : `
+                            <button onclick="generateWebhook()" class="px-4 py-2 gradient-primary rounded-lg text-sm btn">Generate Webhook</button>
+                        `}
+                    </div>
+                    
+                    ${currentUser.plan !== 'pro' ? `
+                        <button onclick="showModal('upgradeModal')" class="w-full glass rounded-xl p-4 border border-purple-500/30 btn text-left">
+                            <div class="flex items-center gap-3">
+                                <span class="text-2xl">⭐</span>
+                                <div>
+                                    <p class="font-medium text-purple-400">Upgrade to Pro</p>
+                                    <p class="text-xs text-gray-400">₹149/month</p>
+                                </div>
+                            </div>
+                        </button>
+                    ` : ''}
+                    
+                    <button onclick="logout()" class="w-full glass rounded-xl p-4 text-red-400 btn text-left">
+                        <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                    </button>
+                </div>
+            `;
+        }
+
+        // Action Handlers
+        function showBufferOptions() {
+            document.getElementById('bufferStates').innerHTML = Object.entries(BUFFER_STATES).map(([key, state]) => `
+                <button onclick="activateBuffer('${key}')" class="w-full glass rounded-xl p-4 text-left btn flex items-center gap-4 state-${key} border">
+                    <span class="text-3xl">${state.icon}</span>
+                    <div class="flex-1">
+                        <p class="font-medium">${state.name}</p>
+                        <p class="text-xs text-gray-400">${state.desc}</p>
+                    </div>
+                    <span class="text-xs px-2 py-1 rounded-full bg-gray-700/50">${state.intensity}%</span>
+                </button>
+            `).join('');
+            showModal('bufferModal');
+        }
+
+        async function activateBuffer(state) {
+            try {
+                await api('/api/buffer/activate', { method: 'POST', body: JSON.stringify({ state }) });
+                closeModal('bufferModal');
+                await loadDashboard();
+                toast(`${BUFFER_STATES[state].name} activated 🛡️`);
+            } catch (e) { toast(e.message, 'error'); }
+        }
+
+        async function deactivateBuffer() {
+            try {
+                await api('/api/buffer/deactivate', { method: 'POST' });
+                await loadDashboard();
+                toast('Buffer deactivated');
+            } catch (e) { toast(e.message, 'error'); }
+        }
+
+        async function quickMood(emoji) {
+            try {
+                await api('/api/mood/quick', { method: 'POST', body: JSON.stringify({ emoji }) });
+                closeModal('moodModal');
+                await loadDashboard();
+                toast('Mood logged! ' + emoji);
+            } catch (e) { toast(e.message, 'error'); }
+        }
+
+        async function handleMoodLog(e) {
+            e.preventDefault();
+            const typingSpeed = resetTyping();
+            try {
+                const { detection } = await api('/api/mood/log', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        mood: parseInt(document.getElementById('moodSlider').value),
+                        energy: parseInt(document.getElementById('energySlider').value),
+                        stress: parseInt(document.getElementById('stressSlider').value),
+                        sleep_hours: parseFloat(document.getElementById('sleepInput').value) || null,
+                        typingSpeed
+                    })
+                });
+                closeModal('moodModal');
+                await loadDashboard();
+                toast('Mood logged! 💜');
+            } catch (e) { toast(e.message, 'error'); }
+        }
+
+        async function syncSMS() {
+            const input = document.getElementById('smsInput').value.trim();
+            if (!input) return toast('Please paste SMS messages', 'error');
+            
+            // Split by newlines and filter empty
+            const messages = input.split('\n').filter(m => m.trim().length > 10).map(body => ({ body }));
+            
+            try {
+                const result = await api('/api/sms/sync', { method: 'POST', body: JSON.stringify({ messages }) });
+                closeModal('smsModal');
+                document.getElementById('smsInput').value = '';
+                await loadDashboard();
+                toast(`Synced ${result.processed} transactions! 📱`);
+            } catch (e) { toast(e.message, 'error'); }
+        }
+
+        async function addToVault(e) {
+            e.preventDefault();
+            try {
+                await api('/api/vault', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        title: document.getElementById('vaultTitle').value,
+                        amount: parseFloat(document.getElementById('vaultAmount').value) || null,
+                        category: document.getElementById('vaultCategory').value,
+                        cooling_hours: parseInt(document.getElementById('vaultHours').value),
+                        reason: document.getElementById('vaultReason').value
+                    })
+                });
+                closeModal('vaultModal');
+                await loadDashboard();
+                toast('Decision locked! 🔒');
+            } catch (e) { toast(e.message, 'error'); }
+        }
+
+        async function vaultDecide(id, decision) {
+            try {
+                await api(`/api/vault/${id}/decide`, { method: 'POST', body: JSON.stringify({ decision }) });
+                await loadDashboard();
+                showTab('vault');
+                toast(decision === 'cancel' ? 'Great choice! Decision cancelled 💚' : 'Decision released');
+            } catch (e) { toast(e.message, 'error'); }
+        }
+
+        async function showQuickReplies() {
+            const replies = await api('/api/replies');
+            document.getElementById('replyList').innerHTML = replies.map(r => `
+                <button onclick="useReply('${r.id}', '${encodeURIComponent(r.reply_text)}')" class="w-full glass rounded-xl p-4 text-left btn">
+                    <p class="text-sm">${esc(r.reply_text)}</p>
+                </button>
+            `).join('');
+            showModal('replyModal');
+        }
+
+        async function useReply(id, text) {
+            await api(`/api/replies/${id}/use`, { method: 'POST' });
+            const decoded = decodeURIComponent(text);
+            
+            // Try Web Share API first
+            if (navigator.share) {
+                try {
+                    await navigator.share({ text: decoded });
+                    closeModal('replyModal');
+                    toast('Reply shared! 💬');
+                    return;
+                } catch (e) {}
+            }
+            
+            // Fallback: copy to clipboard
+            navigator.clipboard.writeText(decoded);
+            closeModal('replyModal');
+            toast('Reply copied! Paste in WhatsApp/SMS 💬');
+        }
+
+        async function addContact(e) {
+            e.preventDefault();
+            try {
+                await api('/api/contacts', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        name: document.getElementById('contactName').value,
+                        phone: document.getElementById('contactPhone').value,
+                        relationship: document.getElementById('contactRelation').value,
+                        auto_reply_message: document.getElementById('contactReply').value
+                    })
+                });
+                closeModal('contactModal');
+                renderSettings();
+                toast('Contact added! 👤');
+            } catch (e) { toast(e.message, 'error'); }
+        }
+
+        async function deleteContact(id) {
+            if (!confirm('Remove this contact?')) return;
+            await api(`/api/contacts/${id}`, { method: 'DELETE' });
+            renderSettings();
+        }
+
+        async function generateWebhook() {
+            const result = await api('/api/webhooks/generate', { method: 'POST', body: JSON.stringify({ webhook_type: 'sms' }) });
+            renderSettings();
+            toast('Webhook generated!');
+        }
+
+        async function handleUpgrade() {
+            try {
+                const { paymentId, configured, testMode } = await api('/api/payments/create', { method: 'POST' });
+                if (!configured || testMode) {
+                    if (confirm('Complete payment? (Test Mode)')) {
+                        await api('/api/payments/complete', { method: 'POST', body: JSON.stringify({ paymentId }) });
+                        currentUser.plan = 'pro';
+                        localStorage.setItem('lb_user', JSON.stringify(currentUser));
+                        closeModal('upgradeModal');
+                        renderApp();
+                        toast('🛡️ Welcome to Pro!');
+                    }
+                }
+            } catch (e) { toast(e.message, 'error'); }
+        }
+
+        function logout() {
+            localStorage.clear();
+            if (firebaseAuth) firebaseAuth.signOut();
+            authToken = null;
+            currentUser = null;
+            renderLanding();
+            toast('Take care! 💜');
+        }
+
+        // Admin
+        function showAdminLogin() { showModal('adminModal'); }
+
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            try {
+                const { token } = await api('/api/admin/login', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        email: document.getElementById('adminEmail').value,
+                        password: document.getElementById('adminPass').value
+                    })
+                });
+                adminToken = token;
+                isAdmin = true;
+                localStorage.setItem('lb_admin', token);
+                closeModal('adminModal');
+                renderAdmin();
+                toast('Welcome, Admin!');
+            } catch (e) { toast(e.message, 'error'); }
+        }
+
+        async function renderAdmin() {
+            const stats = await api('/api/admin/stats');
+            const settings = await api('/api/admin/settings');
+            
+            document.getElementById('app').innerHTML = `
+                <div class="min-h-screen">
+                    <nav class="p-4 flex items-center justify-between border-b border-purple-900/30">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl">🛡️</span>
+                            <span class="font-bold">Admin</span>
+                        </div>
+                        <button onclick="adminLogout()" class="text-red-400 text-sm"><i class="fas fa-sign-out-alt mr-1"></i>Exit</button>
+                    </nav>
+                    
+                    <div class="p-4 space-y-6">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="glass rounded-xl p-4"><p class="text-gray-500 text-xs">Users</p><p class="text-2xl font-bold">${stats.totalUsers}</p></div>
+                            <div class="glass rounded-xl p-4 border border-purple-500/30"><p class="text-gray-500 text-xs">Pro</p><p class="text-2xl font-bold text-purple-400">${stats.proUsers}</p></div>
+                            <div class="glass rounded-xl p-4"><p class="text-gray-500 text-xs">Transactions</p><p class="text-2xl font-bold">${stats.totalTransactions}</p></div>
+                            <div class="glass rounded-xl p-4 border border-green-500/30"><p class="text-gray-500 text-xs">Revenue</p><p class="text-2xl font-bold text-green-400">₹${stats.revenue}</p></div>
+                        </div>
+                        
+                        <div class="glass rounded-xl p-4">
+                            <h3 class="font-bold mb-4"><i class="fab fa-google text-purple-400 mr-2"></i>Firebase</h3>
+                            <div class="space-y-3">
+                                <input type="text" id="fbApi" value="${settings.firebase_api_key || ''}" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm" placeholder="API Key">
+                                <input type="text" id="fbDomain" value="${settings.firebase_auth_domain || ''}" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm" placeholder="Auth Domain">
+                                <input type="text" id="fbProject" value="${settings.firebase_project_id || ''}" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm" placeholder="Project ID">
+                                <input type="text" id="fbApp" value="${settings.firebase_app_id || ''}" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm" placeholder="App ID">
+                                <button onclick="saveFirebase()" class="w-full py-2 gradient-primary text-white rounded-lg font-medium btn">Save Firebase</button>
+                            </div>
+                        </div>
+                        
+                        <div class="glass rounded-xl p-4">
+                            <h3 class="font-bold mb-4"><i class="fas fa-tags text-purple-400 mr-2"></i>Plans</h3>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div><p class="text-xs text-gray-400 mb-1">Free SMS/mo</p><input type="number" id="freeSms" value="${settings.free_sms_per_month}" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm"></div>
+                                <div><p class="text-xs text-gray-400 mb-1">Pro Price ₹</p><input type="number" id="proPrice" value="${settings.pro_price}" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm"></div>
+                            </div>
+                            <button onclick="savePlans()" class="w-full py-2 gradient-primary text-white rounded-lg font-medium btn mt-3">Save Plans</button>
+                        </div>
+                        
+                        <div class="glass rounded-xl p-4">
+                            <h3 class="font-bold mb-4"><i class="fas fa-credit-card text-purple-400 mr-2"></i>Instamojo</h3>
+                            <div class="space-y-3">
+                                <input type="text" id="imApi" value="${settings.instamojo_api_key || ''}" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm" placeholder="API Key">
+                                <input type="password" id="imAuth" value="${settings.instamojo_auth_token || ''}" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm" placeholder="Auth Token">
+                                <label class="flex items-center text-sm"><input type="checkbox" id="imTest" ${settings.instamojo_test_mode === '1' ? 'checked' : ''} class="mr-2">Test Mode</label>
+                                <button onclick="saveInstamojo()" class="w-full py-2 gradient-primary text-white rounded-lg font-medium btn">Save</button>
+                            </div>
+                        </div>
+                        
+                        <div class="glass rounded-xl p-4">
+                            <h3 class="font-bold mb-4"><i class="fas fa-envelope text-purple-400 mr-2"></i>SMTP</h3>
+                            <div class="space-y-3">
+                                <div class="grid grid-cols-2 gap-3">
+                                    <input type="text" id="smtpHost" value="${settings.smtp_host || ''}" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm" placeholder="Host">
+                                    <input type="text" id="smtpPort" value="${settings.smtp_port || '587'}" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm" placeholder="Port">
+                                </div>
+                                <input type="text" id="smtpUser" value="${settings.smtp_user || ''}" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm" placeholder="Username">
+                                <input type="password" id="smtpPass" value="${settings.smtp_pass || ''}" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm" placeholder="Password">
+                                <button onclick="saveSMTP()" class="w-full py-2 gradient-primary text-white rounded-lg font-medium btn">Save</button>
+                            </div>
+                        </div>
+                        
+                        <div class="glass rounded-xl p-4">
+                            <h3 class="font-bold mb-4"><i class="fas fa-key text-purple-400 mr-2"></i>Admin</h3>
+                            <div class="space-y-3">
+                                <input type="email" id="newAdminEmail" value="${settings.admin_email}" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm">
+                                <input type="password" id="newAdminPass" class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white text-sm" placeholder="New Password">
+                                <button onclick="saveAdmin()" class="w-full py-2 gradient-primary text-white rounded-lg font-medium btn">Update</button>
+                            </div>
+                        </div>
+                        
+                        <button onclick="exportData()" class="w-full py-3 bg-blue-600 text-white rounded-xl font-medium btn">Export All Data</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function saveFirebase() {
+            const apiKey = document.getElementById('fbApi').value;
+            await api('/api/admin/settings', {
+                method: 'PUT',
+                body: JSON.stringify({
+                    firebase_api_key: apiKey,
+                    firebase_auth_domain: document.getElementById('fbDomain').value,
+                    firebase_project_id: document.getElementById('fbProject').value,
+                    firebase_app_id: document.getElementById('fbApp').value,
+                    firebase_configured: apiKey ? '1' : '0'
+                })
+            });
+            toast('Firebase saved!');
+        }
+
+        async function savePlans() {
+            await api('/api/admin/settings', {
+                method: 'PUT',
+                body: JSON.stringify({
+                    free_sms_per_month: document.getElementById('freeSms').value,
+                    pro_price: document.getElementById('proPrice').value
+                })
+            });
+            toast('Plans saved!');
+        }
+
+        async function saveInstamojo() {
+            const apiKey = document.getElementById('imApi').value;
+            await api('/api/admin/settings', {
+                method: 'PUT',
+                body: JSON.stringify({
+                    instamojo_api_key: apiKey,
+                    instamojo_auth_token: document.getElementById('imAuth').value,
+                    instamojo_test_mode: document.getElementById('imTest').checked ? '1' : '0',
+                    instamojo_configured: apiKey ? '1' : '0'
+                })
+            });
+            toast('Instamojo saved!');
+        }
+
+        async function saveSMTP() {
+            const host = document.getElementById('smtpHost').value;
+            await api('/api/admin/settings', {
+                method: 'PUT',
+                body: JSON.stringify({
+                    smtp_host: host,
+                    smtp_port: document.getElementById('smtpPort').value,
+                    smtp_user: document.getElementById('smtpUser').value,
+                    smtp_pass: document.getElementById('smtpPass').value,
+                    smtp_configured: host ? '1' : '0'
+                })
+            });
+            toast('SMTP saved!');
+        }
+
+        async function saveAdmin() {
+            const updates = { admin_email: document.getElementById('newAdminEmail').value };
+            const pass = document.getElementById('newAdminPass').value;
+            if (pass) updates.admin_password = pass;
+            await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(updates) });
+            toast('Admin updated!');
+        }
+
+        async function exportData() {
+            const data = await api('/api/admin/export');
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'life-buffer-export.json';
+            a.click();
+            toast('Exported!');
+        }
+
+        function adminLogout() {
+            localStorage.removeItem('lb_admin');
+            adminToken = null;
+            isAdmin = false;
+            renderLanding();
+        }
+
+        // Utilities
+        function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+        
+        function toast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = `fixed bottom-20 left-4 right-4 px-4 py-3 rounded-xl shadow-xl transition-all duration-300 z-50 text-center text-sm font-medium ${type === 'error' ? 'bg-red-600' : 'gradient-primary'} text-white`;
+            setTimeout(() => t.classList.remove('translate-y-32', 'opacity-0'), 10);
+            setTimeout(() => t.classList.add('translate-y-32', 'opacity-0'), 3000);
+        }
+
+        // PWA Install
+        let deferredPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+        
+        function showInstallBanner() {
+            if (localStorage.getItem('lb_install_dismissed')) return;
+            if (window.matchMedia('(display-mode: standalone)').matches) return;
+            const banner = document.getElementById('installBanner');
+            if (banner) {
+                banner.classList.remove('hidden');
+                setTimeout(() => banner.classList.remove('translate-y-full'), 100);
+            }
+        }
+        
+        function dismissInstall() {
+            localStorage.setItem('lb_install_dismissed', Date.now());
+            const banner = document.getElementById('installBanner');
+            if (banner) banner.classList.add('translate-y-full');
+        }
+        
+        async function installApp() {
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+            if (isIOS) {
+                showModal('iosModal');
+                dismissInstall();
+                return;
+            }
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') toast('Installing... 🛡️');
+                deferredPrompt = null;
+                dismissInstall();
+            } else {
+                toast('Use browser menu → Add to Home Screen');
+            }
+        }
+
+        // Service Worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+        }
+
+        init();
+    </script>
+</body>
+</html>
